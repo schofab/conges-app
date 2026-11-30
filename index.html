@@ -495,7 +495,7 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.5)}
           <div class="settings-label">Report de l'année précédente</div>
           <div class="settings-sub">Jours supplémentaires reportés</div>
         </div>
-        <input type="number" class="settings-input" id="set-carry" min="0" max="365" value="0">
+        <input type="number" class="settings-input" id="set-carry" min="0" max="365" step="0.5" value="0">
       </div>
       <div class="settings-row">
         <div>
@@ -1109,7 +1109,7 @@ function openSettings() {
 }
 function saveSettings() {
   state.settings.year = parseInt(document.getElementById('set-year').value) || new Date().getFullYear();
-  state.settings.carry = parseInt(document.getElementById('set-carry').value) || 0;
+  state.settings.carry = parseFloat(document.getElementById('set-carry').value) || 0;
   state.settings.weekends = document.getElementById('set-weekends').value;
   state.settings.fridaySat = document.getElementById('set-fridaysat').value;
   state.settings.accrual = document.getElementById('set-accrual').value;
