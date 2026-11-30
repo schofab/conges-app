@@ -1,4 +1,4 @@
-const CACHE = 'conges-v6';
+const CACHE = 'conges-v7';
 const ASSETS = ['/', '/index.html', '/manifest.json'];
 
 self.addEventListener('install', e => {
