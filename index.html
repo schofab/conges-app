@@ -227,8 +227,8 @@ main{
 .plan-input-row label{font-size:13px;color:var(--tx2);min-width:120px}
 input[type="number"],input[type="text"],input[type="date"],select{
   background:var(--s2);border:1px solid var(--bd);border-radius:10px;
-  color:var(--tx);font-size:14px;padding:9px 12px;width:100%;
-  outline:none;font-family:inherit;
+  color:var(--tx);font-size:16px;padding:9px 12px;width:100%;
+  outline:none;font-family:inherit;box-sizing:border-box;
 }
 input[type="number"]:focus,input[type="text"]:focus,input[type="date"]:focus,select:focus{
   border-color:var(--ac);
@@ -442,15 +442,21 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.5)}
         <label>Nom</label>
         <input type="text" id="add-name" placeholder="ex. Vacances été">
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        <div>
-          <label>Du</label>
-          <input type="date" id="add-start">
-        </div>
-        <div>
-          <label>Au</label>
-          <input type="date" id="add-end">
-        </div>
+      <div>
+        <label>Du</label>
+        <input type="date" id="add-start">
+      </div>
+      <div>
+        <label>Au</label>
+        <input type="date" id="add-end">
+      </div>
+      <div>
+        <label>Demi-journée</label>
+        <select id="add-halfday">
+          <option value="no">Journée entière</option>
+          <option value="am">Matin seulement</option>
+          <option value="pm">Après-midi seulement</option>
+        </select>
       </div>
       <div>
         <label>Couleur</label>
@@ -610,6 +616,11 @@ function countDays(start, end, countWeekends, fridaySat) {
   }
   return count;
 }
+function vacDays(v) {
+  if (v.halfday && v.halfday !== 'no') return 0.5;
+  return countDays(v.start, v.end, state.settings.weekends, state.settings.fridaySat);
+}
+}
 
 function fmtDate(d) {
   return new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { day:'numeric', month:'short', year:'numeric' });
@@ -665,7 +676,7 @@ function renderResume() {
   document.getElementById('bal-bar-total').textContent = fmt(totalDays) + ' j';
 
   const yearVacs = state.vacations.filter(v => v.start >= ys && v.start <= ye);
-  const used = yearVacs.reduce((s, v) => s + countDays(v.start, v.end, weekends, fridaySat), 0);
+  const used = yearVacs.reduce((s, v) => s + vacDays(v), 0);
   const remaining = totalDays - used;
 
   document.getElementById('bal-used').textContent = fmt(used);
@@ -690,7 +701,7 @@ function renderResume() {
   } else {
     ul.innerHTML = upcoming.map(v => {
       const st = getStatus(v.start, v.end);
-      const days = countDays(v.start, v.end, weekends, state.settings.fridaySat);
+      const days = vacDays(v);
       const dotClass = st === 'active' ? 'active' : st === 'past' ? 'past' : '';
       return `<div class="next-vac">
         <div class="next-vac-dot ${dotClass}" style="background:${v.color}"></div>
@@ -799,13 +810,14 @@ function renderList() {
     return;
   }
   list.innerHTML = sorted.map(v => {
-    const days = countDays(v.start, v.end, weekends, fridaySat);
+    const days = vacDays(v);
+    const halfdayLabel = v.halfday === 'am' ? ' · matin' : v.halfday === 'pm' ? ' · après-midi' : '';
     const st = getStatus(v.start, v.end);
     return `<div class="vac-item ${st === 'past' ? 'past' : ''}">
       <div class="vac-color-bar" style="background:${v.color}"></div>
       <div class="vac-item-info">
         <div class="vac-item-name">${v.name}</div>
-        <div class="vac-item-dates">${fmtDate(v.start)} → ${fmtDate(v.end)}</div>
+        <div class="vac-item-dates">${fmtDate(v.start)} → ${fmtDate(v.end)}${halfdayLabel}</div>
         <div style="margin-top:5px"><span class="badge ${st}">${st==='active'?'En cours':st==='upcoming'?'À venir':'Passé'}</span></div>
       </div>
       <div class="vac-item-right">
@@ -825,7 +837,7 @@ function renderBudget() {
   const { start: ys, end: ye } = getVacYear(year);
   const totalDays = getAccruedDays(state.settings) + carry;
   const yearVacs = state.vacations.filter(v => v.start >= ys && v.start <= ye);
-  const used = yearVacs.reduce((s, v) => s + countDays(v.start, v.end, weekends, fridaySat), 0);
+  const used = yearVacs.reduce((s, v) => s + vacDays(v), 0);
   const remaining = totalDays - used;
 
   const list = document.getElementById('budget-projects-list');
@@ -870,7 +882,7 @@ function addBudgetProject() {
   const { start: ys, end: ye } = getVacYear(year);
   const totalDays = getAccruedDays(state.settings) + carry;
   const yearVacs = state.vacations.filter(v => v.start >= ys && v.start <= ye);
-  const used = yearVacs.reduce((s, v) => s + countDays(v.start, v.end, weekends, fridaySat), 0);
+  const used = yearVacs.reduce((s, v) => s + vacDays(v), 0);
   const remaining = totalDays - used;
   const needed = countDays(start, end, weekends, fridaySat);
   const totalBudget = state.budgetProjects.reduce((s, p) => s + countDays(p.start, p.end, weekends, fridaySat), 0) + needed;
@@ -909,6 +921,7 @@ function openAddModal() {
   document.getElementById('add-name').value = '';
   document.getElementById('add-start').value = '';
   document.getElementById('add-end').value = '';
+  document.getElementById('add-halfday').value = 'no';
   document.getElementById('add-preview').style.display = 'none';
   selectedColor = COLORS[0];
   renderColorPicker();
@@ -923,6 +936,7 @@ function editVacation(id) {
   document.getElementById('add-name').value = v.name;
   document.getElementById('add-start').value = v.start;
   document.getElementById('add-end').value = v.end;
+  document.getElementById('add-halfday').value = v.halfday || 'no';
   selectedColor = v.color;
   renderColorPicker();
   updatePreview();
@@ -936,6 +950,7 @@ function saveVacation() {
   const name = document.getElementById('add-name').value.trim();
   const start = document.getElementById('add-start').value;
   const end = document.getElementById('add-end').value;
+  const halfday = document.getElementById('add-halfday').value;
   if (!name || !start || !end || start > end) {
     alert('Remplis tous les champs correctement.');
     return;
@@ -943,9 +958,9 @@ function saveVacation() {
   btn.disabled = true;
   if (editingId) {
     const idx = state.vacations.findIndex(v => v.id === editingId);
-    if (idx >= 0) state.vacations[idx] = { ...state.vacations[idx], name, start, end, color: selectedColor };
+    if (idx >= 0) state.vacations[idx] = { ...state.vacations[idx], name, start, end, color: selectedColor, halfday };
   } else {
-    state.vacations.push({ id: Date.now().toString(), name, start, end, color: selectedColor });
+    state.vacations.push({ id: Date.now().toString(), name, start, end, color: selectedColor, halfday });
   }
   closeModal('modal-add');
   renderResume();
@@ -964,17 +979,28 @@ function deleteVacation(id) {
 function updatePreview() {
   const start = document.getElementById('add-start').value;
   const end = document.getElementById('add-end').value;
+  const halfday = document.getElementById('add-halfday').value;
   const prev = document.getElementById('add-preview');
   if (start && end && start <= end) {
-    const days = countDays(start, end, state.settings.weekends, state.settings.fridaySat);
-    prev.textContent = `${fmtShort(start)} → ${fmtShort(end)} · ${days} jour${days>1?'s':''}`;
+    let days = countDays(start, end, state.settings.weekends, state.settings.fridaySat);
+    if (halfday !== 'no') days = 0.5;
+    const label = halfday === 'am' ? ' (matin)' : halfday === 'pm' ? ' (après-midi)' : '';
+    prev.textContent = `${fmtShort(start)} → ${fmtShort(end)} · ${days} jour${days>1?'s':''}${label}`;
     prev.style.display = 'block';
   } else {
     prev.style.display = 'none';
   }
 }
-document.getElementById('add-start').addEventListener('change', updatePreview);
+document.getElementById('add-start').addEventListener('change', function() {
+  const start = this.value;
+  const endEl = document.getElementById('add-end');
+  endEl.min = start;
+  if (!endEl.value || endEl.value < start) endEl.value = start;
+  updatePreview();
+  setTimeout(() => { try { endEl.showPicker(); } catch(e) {} }, 100);
+});
 document.getElementById('add-end').addEventListener('change', updatePreview);
+document.getElementById('add-halfday').addEventListener('change', updatePreview);
 
 /* ── Color picker ───────────────────────────── */
 function renderColorPicker() {
