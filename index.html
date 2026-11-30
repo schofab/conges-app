@@ -817,7 +817,7 @@ function renderCalendar() {
 
   for (let d = 1; d <= lastDay.getDate(); d++) {
     const date = new Date(calYear, calMonth, d);
-    const dateStr = date.toISOString().slice(0,10);
+    const dateStr = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
     const dow = (date.getDay() + 6) % 7;
     const isToday = date.getTime() === today.getTime();
     const isWeekend = dow >= 5;
