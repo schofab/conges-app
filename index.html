@@ -460,7 +460,7 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.5)}
     </div>
     <div class="modal-actions">
       <button class="btn btn-secondary" onclick="closeModal('modal-add')">Annuler</button>
-      <button class="btn btn-primary" onclick="saveVacation()">Enregistrer</button>
+      <button class="btn btn-primary" id="save-vacation-btn" onclick="saveVacation()">Enregistrer</button>
     </div>
   </div>
 </div>
@@ -913,6 +913,7 @@ function openAddModal() {
   document.getElementById('add-preview').style.display = 'none';
   selectedColor = COLORS[0];
   renderColorPicker();
+  document.getElementById('save-vacation-btn').disabled = false;
   document.getElementById('modal-add').classList.add('open');
 }
 
@@ -926,10 +927,13 @@ function editVacation(id) {
   selectedColor = v.color;
   renderColorPicker();
   updatePreview();
+  document.getElementById('save-vacation-btn').disabled = false;
   document.getElementById('modal-add').classList.add('open');
 }
 
 function saveVacation() {
+  const btn = document.getElementById('save-vacation-btn');
+  if (btn.disabled) return;
   const name = document.getElementById('add-name').value.trim();
   const start = document.getElementById('add-start').value;
   const end = document.getElementById('add-end').value;
@@ -937,16 +941,17 @@ function saveVacation() {
     alert('Remplis tous les champs correctement.');
     return;
   }
+  btn.disabled = true;
   if (editingId) {
     const idx = state.vacations.findIndex(v => v.id === editingId);
     if (idx >= 0) state.vacations[idx] = { ...state.vacations[idx], name, start, end, color: selectedColor };
   } else {
     state.vacations.push({ id: Date.now().toString(), name, start, end, color: selectedColor });
   }
-  save();
   closeModal('modal-add');
   renderResume();
   renderList();
+  save();
 }
 
 function deleteVacation(id) {
