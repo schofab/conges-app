@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Congés</title>
-<meta name="theme-color" content="#0B0D13">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#302A26" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Congés">
@@ -31,6 +32,7 @@
   --warn:  #C4A882;
   --nav-h: 58px;
   --hdr-h: 52px;
+  --safe-top: env(safe-area-inset-top);
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
@@ -61,11 +63,12 @@ body{
 
 /* ── Header ──────────────────────────────────── */
 header{
-  height:var(--hdr-h);
+  min-height:var(--hdr-h);
+  padding-top:calc(var(--safe-top) + 8px);
   background:var(--s1);
   border-bottom:1px solid var(--bd);
   display:flex;align-items:center;justify-content:space-between;
-  padding:0 16px;
+  padding-left:16px;padding-right:16px;padding-bottom:8px;
   flex-shrink:0;
   position:sticky;top:0;z-index:10;
 }
@@ -375,7 +378,7 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.5)}
     <div class="vac-list" id="vac-list"></div>
   </div>
 
-  <!-- ── Tab: Budget ─────────────────────────── -->
+  <!-- ── Tab: Projets ─────────────────────────── -->
   <div class="tab" id="tab-budget">
     <div class="card">
       <div class="card-title">Simuler un projet de vacances</div>
@@ -384,17 +387,15 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.5)}
           <label>Nom du projet</label>
           <input type="text" id="bp-name" placeholder="ex. Japon 2027">
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-          <div>
-            <label>Du</label>
-            <input type="date" id="bp-start">
-          </div>
-          <div>
-            <label>Au</label>
-            <input type="date" id="bp-end">
-          </div>
+        <div>
+          <label>Du</label>
+          <input type="date" id="bp-start">
         </div>
-        <button class="btn btn-primary" onclick="addBudgetProject()">Ajouter au budget</button>
+        <div>
+          <label>Au</label>
+          <input type="date" id="bp-end">
+        </div>
+        <button class="btn btn-primary" onclick="addBudgetProject()">Ajouter au projet</button>
       </div>
     </div>
 
@@ -429,7 +430,7 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.5)}
   </button>
   <button onclick="switchTab('budget',this)" id="nav-budget">
     <svg viewBox="0 0 24 24"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-    Budget
+    Projets
   </button>
 </nav>
 
@@ -716,7 +717,7 @@ function renderResume() {
   // Budget projects summary
   const bp = document.getElementById('budget-projects-summary');
   if (state.budgetProjects.length === 0) {
-    bp.innerHTML = '<div style="text-align:center;padding:20px 0;color:var(--tx2);font-size:13px">Aucun projet budgété<br><small>Ajoutez-en depuis l\'onglet Budget</small></div>';
+    bp.innerHTML = '<div style="text-align:center;padding:20px 0;color:var(--tx2);font-size:13px">Aucun projet planifié<br><small>Ajoutez-en depuis l\'onglet Projets</small></div>';
   } else {
     const totalBudget = state.budgetProjects.reduce((s, p) => s + countDays(p.start, p.end, weekends), 0);
     bp.innerHTML = state.budgetProjects.map(p => {
@@ -1000,6 +1001,13 @@ document.getElementById('add-start').addEventListener('change', function() {
 });
 document.getElementById('add-end').addEventListener('change', updatePreview);
 document.getElementById('add-halfday').addEventListener('change', updatePreview);
+document.getElementById('bp-start').addEventListener('change', function() {
+  const start = this.value;
+  const endEl = document.getElementById('bp-end');
+  endEl.min = start;
+  if (!endEl.value || endEl.value < start) endEl.value = start;
+  setTimeout(() => { try { endEl.showPicker(); } catch(e) {} }, 100);
+});
 
 /* ── Color picker ───────────────────────────── */
 function renderColorPicker() {
