@@ -573,23 +573,30 @@ const JOURS_FERIES = {
 };
 
 // Vacances scolaires Zone C (Toulouse/Paris/Montpellier/Créteil/Versailles)
+// Académie de Toulouse (Zone C) — source : vacances-scolaires.education
+// Début = lendemain de la fin des cours ; Fin = veille de la reprise
 const VACANCES_SCOLAIRES = [
+  // 2025-2026 (estimé — données officielles non disponibles sur le site)
   ['2025-07-05','2025-08-31'],  // Été 2025
-  ['2025-10-18','2025-11-02'],  // Toussaint 2025-2026
-  ['2025-12-20','2026-01-04'],  // Noël 2025-2026
-  ['2026-02-14','2026-03-01'],  // Hiver 2026
-  ['2026-04-11','2026-04-26'],  // Printemps 2026
-  ['2026-07-04','2026-08-31'],  // Été 2026
-  ['2026-10-17','2026-11-01'],  // Toussaint 2026-2027
-  ['2026-12-19','2027-01-03'],  // Noël 2026-2027
-  ['2027-02-13','2027-02-28'],  // Hiver 2027
-  ['2027-04-10','2027-04-25'],  // Printemps 2027
-  ['2027-07-03','2027-08-31'],  // Été 2027
-  ['2027-10-23','2027-11-07'],  // Toussaint 2027-2028
-  ['2027-12-18','2028-01-02'],  // Noël 2027-2028
-  ['2028-02-12','2028-02-27'],  // Hiver 2028
-  ['2028-04-15','2028-04-30'],  // Printemps 2028
-  ['2028-07-06','2028-09-01'],  // Été 2028
+  ['2025-10-19','2025-11-02'],  // Toussaint 2025
+  ['2025-12-21','2026-01-04'],  // Noël 2025
+  ['2026-02-15','2026-03-01'],  // Hiver 2026
+  ['2026-04-12','2026-04-26'],  // Printemps 2026
+  // 2026-2027 (source officielle)
+  ['2026-07-04','2026-08-31'],  // Été 2026 (reprise 1 sep 2026)
+  ['2026-10-18','2026-11-01'],  // Toussaint (fin 17 oct, reprise 2 nov)
+  ['2026-12-20','2027-01-03'],  // Noël (fin 19 déc, reprise 4 jan)
+  ['2027-02-07','2027-02-21'],  // Hiver (fin 6 fév, reprise 22 fév)
+  ['2027-04-04','2027-04-18'],  // Printemps (fin 3 avr, reprise 19 avr)
+  ['2027-05-06','2027-05-09'],  // Pont Ascension (fin 5 mai, reprise 10 mai)
+  // 2027-2028 (source officielle)
+  ['2027-07-04','2027-09-01'],  // Été 2027 (reprise 2 sep 2027)
+  ['2027-10-24','2027-11-07'],  // Toussaint (fin 23 oct, reprise 8 nov)
+  ['2027-12-19','2028-01-02'],  // Noël (fin 18 déc, reprise 3 jan)
+  ['2028-02-13','2028-02-27'],  // Hiver (fin 12 fév, reprise 28 fév)
+  ['2028-04-16','2028-05-01'],  // Printemps (fin 15 avr, reprise 2 mai)
+  ['2028-05-25','2028-05-28'],  // Pont Ascension (fin 24 mai, reprise 29 mai)
+  ['2028-07-05','2028-09-01'],  // Été 2028 (fin 4 juil)
 ];
 function isVacanceScolaire(dateStr) {
   return VACANCES_SCOLAIRES.some(([s, e]) => dateStr >= s && dateStr <= e);
