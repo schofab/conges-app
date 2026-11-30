@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Congés</title>
+<meta name="theme-color" content="#0B0D13">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Congés">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+/* ── Tokens ───────────────────────────────────── */
+:root {
+  /* Lazy Days pastel palette */
+  --bg:    #F0EEEA;
+  --s1:    #FFFFFF;
+  --s2:    #FAF7F5;
+  --s3:    #F0DDD6;
+  --bd:    #D6CBBF;
+  --ac:    #97B3AE;
+  --ach:   #7A9E99;
+  --tx:    #3D3530;
+  --tx2:   #9C8B84;
+  --up:    #7BAE98;
+  --dn:    #C4857A;
+  --warn:  #C4A882;
+  --nav-h: 58px;
+  --hdr-h: 52px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #26211D; --s1: #302A26; --s2: #3A332E; --s3: #463D37;
+  --bd: #5C5048; --ac: #97B3AE; --ach: #B2C8C4;
+  --tx: #F0EEEA; --tx2: #A89990; color-scheme: dark;
+}}
+:root[data-theme="dark"] {
+  --bg: #26211D; --s1: #302A26; --s2: #3A332E; --s3: #463D37;
+  --bd: #5C5048; --ac: #97B3AE; --ach: #B2C8C4;
+  --tx: #F0EEEA; --tx2: #A89990; color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --bg: #F0EEEA; --s1: #FFFFFF; --s2: #FAF7F5; --s3: #F0DDD6;
+  --bd: #D6CBBF; --ac: #97B3AE; --ach: #7A9E99;
+  --tx: #3D3530; --tx2: #9C8B84; color-scheme: light;
+}
+
+/* ── Reset ────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{
+  font-family:'Inter',system-ui,sans-serif;
+  font-size:16px;
+  background:var(--bg);color:var(--tx);
+  display:flex;flex-direction:column;
+}
+
+/* ── Header ──────────────────────────────────── */
+header{
+  height:var(--hdr-h);
+  background:var(--s1);
+  border-bottom:1px solid var(--bd);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 16px;
+  flex-shrink:0;
+  position:sticky;top:0;z-index:10;
+}
+header h1{font-size:18px;font-weight:700;letter-spacing:-.3px}
+.hdr-actions{display:flex;gap:8px}
+.icon-btn{
+  width:36px;height:36px;border-radius:10px;
+  background:var(--s2);border:1px solid var(--bd);
+  color:var(--tx2);cursor:pointer;font-size:17px;
+  display:flex;align-items:center;justify-content:center;
+}
+.icon-btn:hover{color:var(--tx)}
+
+/* ── Nav ─────────────────────────────────────── */
+nav{
+  height:var(--nav-h);
+  background:var(--s1);
+  border-top:1px solid var(--bd);
+  display:flex;
+  position:fixed;bottom:0;left:0;right:0;
+  z-index:10;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+nav button{
+  flex:1;border:none;background:transparent;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;cursor:pointer;color:var(--tx2);font-size:10px;font-weight:500;
+  padding-top:8px;
+}
+nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav button.active{color:var(--ac)}
+
+/* ── Main scroll ─────────────────────────────── */
+main{
+  flex:1;overflow:hidden;
+  margin-bottom:var(--nav-h);
+}
+.tab{
+  height:100%;overflow-y:auto;
+  padding:16px 16px calc(16px + env(safe-area-inset-bottom));
+  display:none;flex-direction:column;gap:14px;
+}
+.tab.active{display:flex}
+
+/* ── Cards ───────────────────────────────────── */
+.card{
+  background:var(--s1);
+  border:1px solid var(--bd);
+  border-radius:14px;
+  padding:16px;
+}
+.card-title{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:var(--tx2);margin-bottom:12px}
+
+/* ── Balance summary ─────────────────────────── */
+.balance-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.bal-item{background:var(--s2);border-radius:12px;padding:12px 10px;text-align:center}
+.bal-num{font-size:24px;font-weight:700;line-height:1}
+.bal-num.green{color:var(--up)}
+.bal-num.red{color:var(--dn)}
+.bal-num.blue{color:#97B3AE}
+.bal-label{font-size:11px;color:var(--tx2);margin-top:4px;font-weight:500}
+
+/* ── Progress bar ────────────────────────────── */
+.progress-bar{
+  height:10px;background:var(--s3);border-radius:99px;overflow:hidden;margin-top:14px;
+}
+.progress-fill{
+  height:100%;background:var(--ac);border-radius:99px;
+  transition:width .4s ease;
+}
+.progress-fill.warning{background:var(--warn)}
+.progress-fill.danger{background:var(--dn)}
+.progress-labels{display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:var(--tx2)}
+
+/* ── Next vacation chip ──────────────────────── */
+.next-vac{
+  display:flex;align-items:center;gap:12px;
+  background:var(--s2);border-radius:12px;padding:12px 14px;
+}
+.next-vac-dot{width:10px;height:10px;border-radius:50%;background:var(--ac);flex-shrink:0}
+.next-vac-dot.past{background:var(--tx2)}
+.next-vac-dot.active{background:var(--up);box-shadow:0 0 0 3px rgba(123,174,152,.3)}
+.next-vac-info{flex:1;min-width:0}
+.next-vac-name{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.next-vac-dates{font-size:12px;color:var(--tx2);margin-top:1px}
+.next-vac-days{font-size:14px;font-weight:700;color:var(--ac);flex-shrink:0}
+
+/* ── Calendar ────────────────────────────────── */
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.cal-nav h2{font-size:16px;font-weight:700;text-transform:capitalize}
+.cal-nav button{
+  width:34px;height:34px;border-radius:10px;background:var(--s2);border:1px solid var(--bd);
+  color:var(--tx);cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;
+}
+.cal-grid{
+  display:grid;grid-template-columns:repeat(7,1fr);gap:3px;
+}
+.cal-day-name{
+  text-align:center;font-size:11px;font-weight:600;color:var(--tx2);
+  padding-bottom:6px;
+}
+.cal-day{
+  aspect-ratio:1;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:500;cursor:default;position:relative;
+}
+.cal-day.other-month{color:var(--tx2);opacity:.35}
+.cal-day.today{font-weight:700;color:var(--ac)}
+.cal-day.today::after{
+  content:'';position:absolute;bottom:3px;left:50%;transform:translateX(-50%);
+  width:4px;height:4px;border-radius:50%;background:var(--ac);
+}
+.cal-day.vac{background:rgba(151,179,174,.25);color:var(--ach)}
+.cal-day.vac-start{border-top-left-radius:50%;border-bottom-left-radius:50%;background:rgba(151,179,174,.45)}
+.cal-day.vac-end{border-top-right-radius:50%;border-bottom-right-radius:50%;background:rgba(151,179,174,.45)}
+.cal-day.weekend{color:var(--tx2)}
+.cal-day.weekend.vac{color:var(--ach)}
+
+.cal-legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.leg-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--tx2)}
+.leg-dot{width:10px;height:10px;border-radius:3px}
+
+/* ── List ────────────────────────────────────── */
+.vac-list{display:flex;flex-direction:column;gap:10px}
+.vac-item{
+  background:var(--s1);border:1px solid var(--bd);border-radius:14px;padding:14px 16px;
+  display:flex;align-items:center;gap:14px;
+}
+.vac-item.past{opacity:.6}
+.vac-color-bar{width:4px;border-radius:2px;align-self:stretch;flex-shrink:0}
+.vac-item-info{flex:1;min-width:0}
+.vac-item-name{font-weight:600;font-size:15px}
+.vac-item-dates{font-size:12px;color:var(--tx2);margin-top:2px}
+.vac-item-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.vac-item-days{font-size:16px;font-weight:700;color:var(--ac)}
+.vac-item-actions{display:flex;gap:6px}
+.btn-sm{
+  padding:4px 10px;border-radius:8px;font-size:12px;font-weight:600;
+  border:1px solid var(--bd);background:var(--s2);color:var(--tx);cursor:pointer;
+}
+.btn-sm.danger{color:var(--dn);border-color:rgba(248,113,113,.3)}
+.btn-sm:hover{background:var(--s3)}
+
+.empty-state{text-align:center;padding:40px 20px;color:var(--tx2)}
+.empty-state .icon{font-size:40px;margin-bottom:10px}
+.empty-state p{font-size:14px}
+
+/* ── Budget planner ──────────────────────────── */
+.budget-plan{display:flex;flex-direction:column;gap:14px}
+.plan-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--bd)}
+.plan-row:last-child{border-bottom:none}
+.plan-label{font-size:14px;font-weight:500}
+.plan-value{font-size:16px;font-weight:700}
+.plan-value.green{color:var(--up)}
+.plan-value.red{color:var(--dn)}
+.plan-value.blue{color:var(--ac)}
+
+.plan-input-row{display:flex;gap:10px;align-items:center}
+.plan-input-row label{font-size:13px;color:var(--tx2);min-width:120px}
+input[type="number"],input[type="text"],input[type="date"],select{
+  background:var(--s2);border:1px solid var(--bd);border-radius:10px;
+  color:var(--tx);font-size:14px;padding:9px 12px;width:100%;
+  outline:none;font-family:inherit;
+}
+input[type="number"]:focus,input[type="text"]:focus,input[type="date"]:focus,select:focus{
+  border-color:var(--ac);
+}
+input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.5)}
+
+/* ── Modals ──────────────────────────────────── */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;
+  display:none;align-items:flex-end;justify-content:center;
+}
+.modal-overlay.open{display:flex}
+.modal{
+  background:var(--s1);border-top:1px solid var(--bd);
+  border-radius:20px 20px 0 0;padding:24px 20px;
+  width:100%;max-width:480px;
+  padding-bottom:calc(24px + env(safe-area-inset-bottom));
+}
+.modal h2{font-size:17px;font-weight:700;margin-bottom:18px}
+.modal-fields{display:flex;flex-direction:column;gap:12px}
+.modal-fields label{font-size:13px;color:var(--tx2);margin-bottom:4px;display:block}
+.modal-actions{display:flex;gap:10px;margin-top:20px}
+.btn{
+  flex:1;padding:12px;border-radius:12px;font-size:15px;font-weight:600;
+  border:none;cursor:pointer;font-family:inherit;
+}
+.btn-primary{background:var(--ac);color:#fff}
+.btn-primary:hover{background:var(--ach)}
+.btn-secondary{background:var(--s2);border:1px solid var(--bd);color:var(--tx)}
+.btn-secondary:hover{background:var(--s3)}
+
+/* ── Settings ────────────────────────────────── */
+.settings-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 0;border-bottom:1px solid var(--bd);
+}
+.settings-row:last-child{border-bottom:none}
+.settings-label{font-size:14px;font-weight:500}
+.settings-sub{font-size:12px;color:var(--tx2);margin-top:2px}
+.settings-input{
+  background:var(--s2);border:1px solid var(--bd);border-radius:10px;
+  color:var(--tx);font-size:15px;font-weight:600;padding:7px 12px;
+  width:80px;text-align:center;outline:none;font-family:inherit;
+}
+.settings-input:focus{border-color:var(--ac)}
+
+/* ── FAB ─────────────────────────────────────── */
+.fab{
+  position:fixed;bottom:calc(var(--nav-h) + 16px);right:16px;
+  width:52px;height:52px;border-radius:50%;
+  background:var(--ac);color:#fff;border:none;cursor:pointer;
+  font-size:26px;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 20px rgba(151,179,174,.5);z-index:9;
+  transition:transform .15s;
+}
+.fab:hover{transform:scale(1.08)}
+
+/* ── Color picker ───────────────────────────── */
+.color-picker{display:flex;gap:8px;flex-wrap:wrap}
+.color-swatch{
+  width:28px;height:28px;border-radius:50%;cursor:pointer;
+  border:2px solid transparent;transition:transform .15s;
+}
+.color-swatch.selected,.color-swatch:hover{transform:scale(1.2);border-color:var(--tx)}
+
+/* ── Status badge ────────────────────────────── */
+.badge{
+  display:inline-block;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:600;
+}
+.badge.upcoming{background:rgba(151,179,174,.25);color:var(--ach)}
+.badge.active{background:rgba(123,174,152,.25);color:var(--up)}
+.badge.past{background:var(--s3);color:var(--tx2)}
+</style>
+</head>
+<body>
+
+<div id="loading-overlay" style="position:fixed;inset:0;background:var(--bg);z-index:999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px">
+  <div style="font-size:32px">🏖</div>
+  <div style="font-size:14px;color:var(--tx2);font-family:'Inter',sans-serif">Chargement…</div>
+</div>
+
+<header>
+  <h1>🏖 Congés</h1>
+  <div class="hdr-actions">
+    <button class="icon-btn" onclick="openSettings()" title="Paramètres">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <!-- ── Tab: Résumé ──────────────────────────── -->
+  <div class="tab active" id="tab-resume">
+    <div class="card">
+      <div class="card-title">Solde <span id="resume-year"></span></div>
+      <div class="balance-grid">
+        <div class="bal-item">
+          <div class="bal-num blue" id="bal-total">—</div>
+          <div class="bal-label">Total</div>
+        </div>
+        <div class="bal-item">
+          <div class="bal-num red" id="bal-used">—</div>
+          <div class="bal-label">Pris</div>
+        </div>
+        <div class="bal-item">
+          <div class="bal-num green" id="bal-remaining">—</div>
+          <div class="bal-label">Restants</div>
+        </div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="bal-bar" style="width:0%"></div></div>
+      <div class="progress-labels"><span>0 j</span><span id="bal-bar-label">0 j utilisés</span><span id="bal-bar-total"></span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Prochains congés</div>
+      <div id="upcoming-list"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Projets à venir</div>
+      <div id="budget-projects-summary"></div>
+    </div>
+  </div>
+
+  <!-- ── Tab: Calendrier ─────────────────────── -->
+  <div class="tab" id="tab-calendar">
+    <div class="card">
+      <div class="cal-nav">
+        <button onclick="calPrev()">‹</button>
+        <h2 id="cal-month-label"></h2>
+        <button onclick="calNext()">›</button>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <div class="cal-legend">
+        <div class="leg-item"><div class="leg-dot" style="background:rgba(151,179,174,.5)"></div>Congé</div>
+        <div class="leg-item"><div class="leg-dot" style="background:rgba(123,174,152,.5)"></div>En cours</div>
+        <div class="leg-item"><div class="leg-dot" style="background:rgba(196,168,130,.25);border:1px dashed var(--warn)"></div>Budget</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Tab: Liste ──────────────────────────── -->
+  <div class="tab" id="tab-list">
+    <div class="vac-list" id="vac-list"></div>
+  </div>
+
+  <!-- ── Tab: Budget ─────────────────────────── -->
+  <div class="tab" id="tab-budget">
+    <div class="card">
+      <div class="card-title">Simuler un projet de vacances</div>
+      <div class="modal-fields" style="margin-bottom:0">
+        <div>
+          <label>Nom du projet</label>
+          <input type="text" id="bp-name" placeholder="ex. Japon 2027">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div>
+            <label>Du</label>
+            <input type="date" id="bp-start">
+          </div>
+          <div>
+            <label>Au</label>
+            <input type="date" id="bp-end">
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="addBudgetProject()">Ajouter au budget</button>
+      </div>
+    </div>
+
+    <div class="card" id="budget-result-card" style="display:none">
+      <div class="card-title">Analyse</div>
+      <div id="budget-result"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Projets enregistrés</div>
+      <div id="budget-projects-list"></div>
+    </div>
+  </div>
+</main>
+
+<!-- FAB -->
+<button class="fab" id="fab-btn" onclick="openAddModal()">+</button>
+
+<!-- Bottom nav -->
+<nav>
+  <button class="active" onclick="switchTab('resume',this)" id="nav-resume">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    Résumé
+  </button>
+  <button onclick="switchTab('calendar',this)" id="nav-calendar">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    Calendrier
+  </button>
+  <button onclick="switchTab('list',this)" id="nav-list">
+    <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+    Congés
+  </button>
+  <button onclick="switchTab('budget',this)" id="nav-budget">
+    <svg viewBox="0 0 24 24"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+    Budget
+  </button>
+</nav>
+
+<!-- Modal: Ajouter congé -->
+<div class="modal-overlay" id="modal-add">
+  <div class="modal">
+    <h2>Nouveau congé</h2>
+    <div class="modal-fields">
+      <div>
+        <label>Nom</label>
+        <input type="text" id="add-name" placeholder="ex. Vacances été">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div>
+          <label>Du</label>
+          <input type="date" id="add-start">
+        </div>
+        <div>
+          <label>Au</label>
+          <input type="date" id="add-end">
+        </div>
+      </div>
+      <div>
+        <label>Couleur</label>
+        <div class="color-picker" id="color-picker"></div>
+      </div>
+      <div id="add-preview" style="display:none;padding:10px;background:var(--s2);border-radius:10px;font-size:13px;color:var(--tx2);text-align:center"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modal-add')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveVacation()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Paramètres -->
+<div class="modal-overlay" id="modal-settings">
+  <div class="modal">
+    <h2>Paramètres</h2>
+    <div class="card" style="border:none;padding:0;background:transparent">
+      <div class="settings-row">
+        <div>
+          <div class="settings-label">Année de début</div>
+          <div class="settings-sub">Année du 1er juin (ex: 2025 → juin 2025–mai 2026)</div>
+        </div>
+        <input type="number" class="settings-input" id="set-year" min="2020" max="2040" value="2026">
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="settings-label">Report de l'année précédente</div>
+          <div class="settings-sub">Jours supplémentaires reportés</div>
+        </div>
+        <input type="number" class="settings-input" id="set-carry" min="0" max="365" value="0">
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="settings-label">Compter week-ends ?</div>
+          <div class="settings-sub">Inclure sam/dim dans les jours pris</div>
+        </div>
+        <select id="set-weekends" style="width:auto;padding:7px 10px">
+          <option value="no">Non</option>
+          <option value="yes">Oui</option>
+        </select>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="settings-label">Vendredi → samedi comptabilisé</div>
+          <div class="settings-sub">Convention collective : vendredi pris = +1 sam</div>
+        </div>
+        <select id="set-fridaysat" style="width:auto;padding:7px 10px">
+          <option value="yes">Oui</option>
+          <option value="no">Non</option>
+        </select>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="settings-label">Acquisition mensuelle</div>
+          <div class="settings-sub">Jours acquis automatiquement chaque mois</div>
+        </div>
+        <select id="set-accrual" style="width:auto;padding:7px 10px" onchange="toggleAccrualField()">
+          <option value="yes">Oui</option>
+          <option value="no">Non</option>
+        </select>
+      </div>
+      <div class="settings-row" id="row-accrualrate">
+        <div>
+          <div class="settings-label">Jours acquis par mois</div>
+          <div class="settings-sub">Ex : 2,5 j/mois = 30 j/an</div>
+        </div>
+        <input type="number" class="settings-input" id="set-accrualrate" min="0" max="10" step="0.5" value="2.5" style="width:90px">
+      </div>
+      <div class="settings-row" id="row-total" style="display:none">
+        <div>
+          <div class="settings-label">Total annuel (fixe)</div>
+          <div class="settings-sub">Si acquisition désactivée</div>
+        </div>
+        <input type="number" class="settings-input" id="set-total2" min="0" max="365" value="25">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modal-settings')">Fermer</button>
+      <button class="btn btn-primary" onclick="saveSettings()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── State ──────────────────────────────────── */
+const COLORS = ['#97B3AE','#F2C3B9','#D6CBBF','#D2E0D3','#C4857A','#7BAE98','#C4A882','#B3A4C8'];
+let state = {
+  settings: { total: 30, carry: 0, year: new Date().getFullYear(), weekends: 'no', fridaySat: 'yes', accrual: 'yes', accrualRate: 2.5 },
+  vacations: [],
+  budgetProjects: [],
+};
+let calYear = new Date().getFullYear();
+let calMonth = new Date().getMonth();
+let selectedColor = COLORS[0];
+let editingId = null;
+
+/* ── Supabase ────────────────────────────────── */
+const SB_URL = 'https://gwglkoupgdzfzzkwhxib.supabase.co';
+const SB_KEY = 'sb_publishable_7tn4pQGK-XMv-t73KLIriw_6wVEblYg';
+const sb = supabase.createClient(SB_URL, SB_KEY);
+
+async function load() {
+  try {
+    const { data } = await sb.from('conges_state').select('data').eq('id','default').single();
+    if (data?.data && Object.keys(data.data).length > 0) {
+      state = { ...state, ...data.data };
+      return;
+    }
+  } catch(e) {}
+  // Fallback localStorage
+  try {
+    const s = localStorage.getItem('conges-state');
+    if (s) state = { ...state, ...JSON.parse(s) };
+  } catch(e) {}
+}
+
+function save() {
+  sb.from('conges_state').upsert({ id: 'default', data: state }).catch(() => {
+    try { localStorage.setItem('conges-state', JSON.stringify(state)); } catch(e) {}
+  });
+}
+
+/* ── Accrual ────────────────────────────────── */
+function getVacYear(year) {
+  // Vacation year: June 1 of `year` → May 31 of `year+1`
+  return {
+    start: `${year}-06-01`,
+    end:   `${year + 1}-05-31`,
+  };
+}
+
+function getAccruedDays(settings) {
+  const { accrual, accrualRate, total, year } = settings;
+  if (accrual !== 'yes') return total;
+  const vacStart = new Date(year, 5, 1); // June 1
+  const vacEnd   = new Date(year + 1, 4, 31); // May 31
+  const today    = new Date(); today.setHours(0, 0, 0, 0);
+  if (today < vacStart) return 0;
+  const ref = today > vacEnd ? vacEnd : today;
+  // Count months elapsed including the start month
+  const months = (ref.getFullYear() - vacStart.getFullYear()) * 12
+               + (ref.getMonth() - vacStart.getMonth()) + 1;
+  const maxMonths = 12;
+  return Math.round(Math.min(months, maxMonths) * accrualRate * 10) / 10;
+}
+
+/* ── Utils ──────────────────────────────────── */
+function countDays(start, end, countWeekends, fridaySat) {
+  let d = new Date(start), e = new Date(end), count = 0;
+  while (d <= e) {
+    const day = d.getDay();
+    if (countWeekends === 'yes' || (day !== 0 && day !== 6)) count++;
+    // Convention collective : vendredi pris → samedi aussi décompté
+    if (countWeekends !== 'yes' && fridaySat === 'yes' && day === 5) count++;
+    d.setDate(d.getDate() + 1);
+  }
+  return count;
+}
+
+function fmtDate(d) {
+  return new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { day:'numeric', month:'short', year:'numeric' });
+}
+function fmtShort(d) {
+  return new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { day:'numeric', month:'short' });
+}
+
+function getStatus(start, end) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const s = new Date(start + 'T12:00:00');
+  const e = new Date(end + 'T12:00:00');
+  if (e < today) return 'past';
+  if (s <= today && e >= today) return 'active';
+  return 'upcoming';
+}
+
+function daysFromToday(start) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const s = new Date(start + 'T12:00:00');
+  const diff = Math.round((s - today) / 86400000);
+  if (diff === 0) return "Aujourd'hui";
+  if (diff === 1) return "Demain";
+  if (diff < 0) return `Il y a ${-diff} j`;
+  return `Dans ${diff} j`;
+}
+
+/* ── Tabs ───────────────────────────────────── */
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+  document.getElementById('fab-btn').style.display = id === 'list' ? 'flex' : 'none';
+  if (id === 'calendar') renderCalendar();
+  if (id === 'resume') renderResume();
+  if (id === 'list') renderList();
+  if (id === 'budget') renderBudget();
+}
+
+/* ── Resume ─────────────────────────────────── */
+function fmt(n) { return n % 1 === 0 ? n : n.toFixed(1); }
+
+function renderResume() {
+  const { carry, year, weekends, accrual, fridaySat } = state.settings;
+  const { start: ys, end: ye } = getVacYear(year);
+  const accrued = getAccruedDays(state.settings);
+  const totalDays = accrued + carry;
+
+  const yearLabel = accrual === 'yes' ? `Juin ${year} – Mai ${year + 1}` : year;
+  document.getElementById('resume-year').textContent = yearLabel;
+  document.getElementById('bal-total').textContent = fmt(totalDays);
+  document.getElementById('bal-bar-total').textContent = fmt(totalDays) + ' j';
+
+  const yearVacs = state.vacations.filter(v => v.start >= ys && v.start <= ye);
+  const used = yearVacs.reduce((s, v) => s + countDays(v.start, v.end, weekends, fridaySat), 0);
+  const remaining = totalDays - used;
+
+  document.getElementById('bal-used').textContent = fmt(used);
+  document.getElementById('bal-remaining').textContent = fmt(Math.max(0, remaining));
+  document.getElementById('bal-bar-label').textContent = used + ' j utilisés';
+
+  const pct = totalDays > 0 ? Math.min(100, (used / totalDays) * 100) : 0;
+  const bar = document.getElementById('bal-bar');
+  bar.style.width = pct + '%';
+  bar.className = 'progress-fill' + (pct > 90 ? ' danger' : pct > 70 ? ' warning' : '');
+
+  // Upcoming vacations
+  const today = new Date(); today.setHours(0,0,0,0);
+  const upcoming = state.vacations
+    .filter(v => new Date(v.end + 'T12:00:00') >= today)
+    .sort((a, b) => a.start.localeCompare(b.start))
+    .slice(0, 4);
+
+  const ul = document.getElementById('upcoming-list');
+  if (upcoming.length === 0) {
+    ul.innerHTML = '<div style="text-align:center;padding:20px 0;color:var(--tx2);font-size:13px">Aucun congé à venir</div>';
+  } else {
+    ul.innerHTML = upcoming.map(v => {
+      const st = getStatus(v.start, v.end);
+      const days = countDays(v.start, v.end, weekends, state.settings.fridaySat);
+      const dotClass = st === 'active' ? 'active' : st === 'past' ? 'past' : '';
+      return `<div class="next-vac">
+        <div class="next-vac-dot ${dotClass}" style="background:${v.color}"></div>
+        <div class="next-vac-info">
+          <div class="next-vac-name">${v.name}</div>
+          <div class="next-vac-dates">${fmtShort(v.start)} → ${fmtShort(v.end)} · ${daysFromToday(v.start)}</div>
+        </div>
+        <div class="next-vac-days">${days}j</div>
+      </div>`;
+    }).join('');
+  }
+
+  // Budget projects summary
+  const bp = document.getElementById('budget-projects-summary');
+  if (state.budgetProjects.length === 0) {
+    bp.innerHTML = '<div style="text-align:center;padding:20px 0;color:var(--tx2);font-size:13px">Aucun projet budgété<br><small>Ajoutez-en depuis l\'onglet Budget</small></div>';
+  } else {
+    const totalBudget = state.budgetProjects.reduce((s, p) => s + countDays(p.start, p.end, weekends), 0);
+    bp.innerHTML = state.budgetProjects.map(p => {
+      const days = countDays(p.start, p.end, state.settings.weekends, state.settings.fridaySat);
+      return `<div class="next-vac">
+        <div class="next-vac-dot" style="background:var(--warn)"></div>
+        <div class="next-vac-info">
+          <div class="next-vac-name">${p.name}</div>
+          <div class="next-vac-dates">${fmtShort(p.start)} → ${fmtShort(p.end)}</div>
+        </div>
+        <div class="next-vac-days" style="color:var(--warn)">${days}j</div>
+      </div>`;
+    }).join('') +
+    `<div style="display:flex;justify-content:space-between;padding:12px 4px 0;font-size:13px;border-top:1px solid var(--bd);margin-top:10px">
+      <span style="color:var(--tx2)">Total budgété</span>
+      <span style="font-weight:700;color:${totalBudget > remaining ? 'var(--dn)' : 'var(--up)'}">${totalBudget} j / ${Math.max(0,remaining)} restants</span>
+    </div>`;
+  }
+}
+
+/* ── Calendar ───────────────────────────────── */
+function renderCalendar() {
+  const months = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+  document.getElementById('cal-month-label').textContent = months[calMonth] + ' ' + calYear;
+
+  const grid = document.getElementById('cal-grid');
+  const days = ['Lu','Ma','Me','Je','Ve','Sa','Di'];
+  grid.innerHTML = days.map(d => `<div class="cal-day-name">${d}</div>`).join('');
+
+  const firstDay = new Date(calYear, calMonth, 1);
+  const lastDay = new Date(calYear, calMonth + 1, 0);
+  const startDow = (firstDay.getDay() + 6) % 7; // Mon=0
+
+  const today = new Date(); today.setHours(0,0,0,0);
+
+  // Fill leading empty
+  for (let i = 0; i < startDow; i++) {
+    const prev = new Date(calYear, calMonth, 1 - startDow + i);
+    grid.innerHTML += `<div class="cal-day other-month">${prev.getDate()}</div>`;
+  }
+
+  for (let d = 1; d <= lastDay.getDate(); d++) {
+    const date = new Date(calYear, calMonth, d);
+    const dateStr = date.toISOString().slice(0,10);
+    const dow = (date.getDay() + 6) % 7;
+    const isToday = date.getTime() === today.getTime();
+    const isWeekend = dow >= 5;
+
+    // Check vacation
+    const vac = state.vacations.find(v => v.start <= dateStr && v.end >= dateStr);
+    const bud = state.budgetProjects.find(p => p.start <= dateStr && p.end >= dateStr);
+
+    let cls = 'cal-day';
+    let style = '';
+    if (isWeekend) cls += ' weekend';
+    if (isToday) cls += ' today';
+    if (vac) {
+      if (vac.start === dateStr) cls += ' vac-start';
+      else if (vac.end === dateStr) cls += ' vac-end';
+      else cls += ' vac';
+      style = `background:${vac.color}33;color:${vac.color}`;
+      if (vac.start === dateStr || vac.end === dateStr) style = `background:${vac.color}55;color:${vac.color}`;
+    } else if (bud) {
+      cls += ' vac';
+      style = 'background:rgba(196,168,130,.18);color:var(--warn);border:1px dashed rgba(196,168,130,.5)';
+    }
+
+    grid.innerHTML += `<div class="${cls}" style="${style}">${d}</div>`;
+  }
+
+  // Fill trailing
+  const trailing = 7 - ((startDow + lastDay.getDate()) % 7);
+  if (trailing < 7) {
+    for (let i = 1; i <= trailing; i++) {
+      grid.innerHTML += `<div class="cal-day other-month">${i}</div>`;
+    }
+  }
+}
+
+function calPrev() { calMonth--; if(calMonth<0){calMonth=11;calYear--;} renderCalendar(); }
+function calNext() { calMonth++; if(calMonth>11){calMonth=0;calYear++;} renderCalendar(); }
+
+/* ── List ───────────────────────────────────── */
+function renderList() {
+  const { weekends, fridaySat } = state.settings;
+  const list = document.getElementById('vac-list');
+  const sorted = [...state.vacations].sort((a,b) => b.start.localeCompare(a.start));
+  if (sorted.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="icon">🏖</div><p>Pas encore de congés<br>Appuyez sur + pour en ajouter</p></div>`;
+    return;
+  }
+  list.innerHTML = sorted.map(v => {
+    const days = countDays(v.start, v.end, weekends, fridaySat);
+    const st = getStatus(v.start, v.end);
+    return `<div class="vac-item ${st === 'past' ? 'past' : ''}">
+      <div class="vac-color-bar" style="background:${v.color}"></div>
+      <div class="vac-item-info">
+        <div class="vac-item-name">${v.name}</div>
+        <div class="vac-item-dates">${fmtDate(v.start)} → ${fmtDate(v.end)}</div>
+        <div style="margin-top:5px"><span class="badge ${st}">${st==='active'?'En cours':st==='upcoming'?'À venir':'Passé'}</span></div>
+      </div>
+      <div class="vac-item-right">
+        <div class="vac-item-days">${days}j</div>
+        <div class="vac-item-actions">
+          <button class="btn-sm" onclick="editVacation('${v.id}')">✏️</button>
+          <button class="btn-sm danger" onclick="deleteVacation('${v.id}')">🗑</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ── Budget ─────────────────────────────────── */
+function renderBudget() {
+  const { carry, year, weekends, fridaySat } = state.settings;
+  const { start: ys, end: ye } = getVacYear(year);
+  const totalDays = getAccruedDays(state.settings) + carry;
+  const yearVacs = state.vacations.filter(v => v.start >= ys && v.start <= ye);
+  const used = yearVacs.reduce((s, v) => s + countDays(v.start, v.end, weekends, fridaySat), 0);
+  const remaining = totalDays - used;
+
+  const list = document.getElementById('budget-projects-list');
+  if (state.budgetProjects.length === 0) {
+    list.innerHTML = `<div style="text-align:center;padding:20px;color:var(--tx2);font-size:13px">Aucun projet pour l'instant</div>`;
+  } else {
+    let totalBudget = 0;
+    list.innerHTML = state.budgetProjects.map(p => {
+      const days = countDays(p.start, p.end, weekends, fridaySat);
+      totalBudget += days;
+      return `<div class="plan-row">
+        <div>
+          <div class="plan-label">${p.name}</div>
+          <div style="font-size:12px;color:var(--tx2)">${fmtShort(p.start)} → ${fmtShort(p.end)}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span class="plan-value" style="color:var(--warn)">${days}j</span>
+          <button class="btn-sm danger" onclick="deleteBudgetProject('${p.id}')">🗑</button>
+        </div>
+      </div>`;
+    }).join('') +
+    `<div class="plan-row" style="border-top:2px solid var(--bd);border-bottom:none">
+      <span class="plan-label" style="font-weight:700">Total nécessaire</span>
+      <span class="plan-value ${totalBudget > remaining ? 'red' : 'green'}">${totalBudget}j</span>
+    </div>
+    <div class="plan-row" style="border-bottom:none;padding-top:4px">
+      <span class="plan-label" style="color:var(--tx2)">Solde restant</span>
+      <span class="plan-value ${remaining - totalBudget < 0 ? 'red' : 'green'}">${remaining - totalBudget}j</span>
+    </div>`;
+  }
+}
+
+function addBudgetProject() {
+  const name = document.getElementById('bp-name').value.trim();
+  const start = document.getElementById('bp-start').value;
+  const end = document.getElementById('bp-end').value;
+  if (!name || !start || !end || start > end) {
+    alert('Remplis tous les champs correctement.');
+    return;
+  }
+  const { weekends, carry, year, fridaySat } = state.settings;
+  const { start: ys, end: ye } = getVacYear(year);
+  const totalDays = getAccruedDays(state.settings) + carry;
+  const yearVacs = state.vacations.filter(v => v.start >= ys && v.start <= ye);
+  const used = yearVacs.reduce((s, v) => s + countDays(v.start, v.end, weekends, fridaySat), 0);
+  const remaining = totalDays - used;
+  const needed = countDays(start, end, weekends, fridaySat);
+  const totalBudget = state.budgetProjects.reduce((s, p) => s + countDays(p.start, p.end, weekends, fridaySat), 0) + needed;
+
+  state.budgetProjects.push({ id: Date.now().toString(), name, start, end });
+  save();
+
+  document.getElementById('bp-name').value = '';
+  document.getElementById('bp-start').value = '';
+  document.getElementById('bp-end').value = '';
+
+  const rc = document.getElementById('budget-result-card');
+  const rr = document.getElementById('budget-result');
+  rc.style.display = 'block';
+  const ok = totalBudget <= remaining;
+  rr.innerHTML = `
+    <div class="plan-row"><span class="plan-label">Jours pour ce projet</span><span class="plan-value blue">${needed}j</span></div>
+    <div class="plan-row"><span class="plan-label">Total projetés</span><span class="plan-value ${ok?'green':'red'}">${totalBudget}j</span></div>
+    <div class="plan-row" style="border:none"><span class="plan-label">Solde après</span><span class="plan-value ${ok?'green':'red'}">${remaining - totalBudget}j</span></div>
+    <div style="margin-top:10px;padding:12px;background:${ok?'rgba(123,174,152,.15)':'rgba(196,133,122,.15)'};border-radius:10px;text-align:center;font-weight:600;color:${ok?'var(--up)':'var(--dn)'}">
+      ${ok ? '✅ Budget suffisant !' : '⚠️ Pas assez de jours disponibles'}
+    </div>`;
+  renderBudget();
+}
+
+function deleteBudgetProject(id) {
+  state.budgetProjects = state.budgetProjects.filter(p => p.id !== id);
+  save();
+  renderBudget();
+  renderResume();
+}
+
+/* ── Add/Edit vacation ──────────────────────── */
+function openAddModal() {
+  editingId = null;
+  document.getElementById('add-name').value = '';
+  document.getElementById('add-start').value = '';
+  document.getElementById('add-end').value = '';
+  document.getElementById('add-preview').style.display = 'none';
+  selectedColor = COLORS[0];
+  renderColorPicker();
+  document.getElementById('modal-add').classList.add('open');
+}
+
+function editVacation(id) {
+  const v = state.vacations.find(v => v.id === id);
+  if (!v) return;
+  editingId = id;
+  document.getElementById('add-name').value = v.name;
+  document.getElementById('add-start').value = v.start;
+  document.getElementById('add-end').value = v.end;
+  selectedColor = v.color;
+  renderColorPicker();
+  updatePreview();
+  document.getElementById('modal-add').classList.add('open');
+}
+
+function saveVacation() {
+  const name = document.getElementById('add-name').value.trim();
+  const start = document.getElementById('add-start').value;
+  const end = document.getElementById('add-end').value;
+  if (!name || !start || !end || start > end) {
+    alert('Remplis tous les champs correctement.');
+    return;
+  }
+  if (editingId) {
+    const idx = state.vacations.findIndex(v => v.id === editingId);
+    if (idx >= 0) state.vacations[idx] = { ...state.vacations[idx], name, start, end, color: selectedColor };
+  } else {
+    state.vacations.push({ id: Date.now().toString(), name, start, end, color: selectedColor });
+  }
+  save();
+  closeModal('modal-add');
+  renderResume();
+  renderList();
+}
+
+function deleteVacation(id) {
+  if (!confirm('Supprimer ce congé ?')) return;
+  state.vacations = state.vacations.filter(v => v.id !== id);
+  save();
+  renderList();
+  renderResume();
+}
+
+function updatePreview() {
+  const start = document.getElementById('add-start').value;
+  const end = document.getElementById('add-end').value;
+  const prev = document.getElementById('add-preview');
+  if (start && end && start <= end) {
+    const days = countDays(start, end, state.settings.weekends, state.settings.fridaySat);
+    prev.textContent = `${fmtShort(start)} → ${fmtShort(end)} · ${days} jour${days>1?'s':''}`;
+    prev.style.display = 'block';
+  } else {
+    prev.style.display = 'none';
+  }
+}
+document.getElementById('add-start').addEventListener('change', updatePreview);
+document.getElementById('add-end').addEventListener('change', updatePreview);
+
+/* ── Color picker ───────────────────────────── */
+function renderColorPicker() {
+  const cp = document.getElementById('color-picker');
+  cp.innerHTML = COLORS.map(c =>
+    `<div class="color-swatch ${c===selectedColor?'selected':''}" style="background:${c}" onclick="selectColor('${c}')"></div>`
+  ).join('');
+}
+function selectColor(c) { selectedColor = c; renderColorPicker(); }
+
+/* ── Settings ───────────────────────────────── */
+function toggleAccrualField() {
+  const on = document.getElementById('set-accrual').value === 'yes';
+  document.getElementById('row-accrualrate').style.display = on ? '' : 'none';
+  document.getElementById('row-total').style.display = on ? 'none' : '';
+}
+function openSettings() {
+  document.getElementById('set-year').value = state.settings.year;
+  document.getElementById('set-carry').value = state.settings.carry;
+  document.getElementById('set-weekends').value = state.settings.weekends;
+  document.getElementById('set-fridaysat').value = state.settings.fridaySat ?? 'yes';
+  document.getElementById('set-accrual').value = state.settings.accrual ?? 'yes';
+  document.getElementById('set-accrualrate').value = state.settings.accrualRate ?? 2.5;
+  document.getElementById('set-total2').value = state.settings.total;
+  toggleAccrualField();
+  document.getElementById('modal-settings').classList.add('open');
+}
+function saveSettings() {
+  state.settings.year = parseInt(document.getElementById('set-year').value) || new Date().getFullYear();
+  state.settings.carry = parseInt(document.getElementById('set-carry').value) || 0;
+  state.settings.weekends = document.getElementById('set-weekends').value;
+  state.settings.fridaySat = document.getElementById('set-fridaysat').value;
+  state.settings.accrual = document.getElementById('set-accrual').value;
+  state.settings.accrualRate = parseFloat(document.getElementById('set-accrualrate').value) || 2.5;
+  state.settings.total = parseInt(document.getElementById('set-total2').value) || 25;
+  save();
+  closeModal('modal-settings');
+  renderResume();
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => { if(e.target === o) o.classList.remove('open'); });
+});
+
+/* ── Boot ───────────────────────────────────── */
+(async () => {
+  await load();
+  renderColorPicker();
+  renderResume();
+  document.getElementById('fab-btn').style.display = 'none';
+  document.getElementById('loading-overlay').style.display = 'none';
+})();
+
+// Expose to global scope for inline onclick handlers
+Object.assign(window, {
+  switchTab, openSettings, saveSettings, toggleAccrualField, openAddModal, saveVacation,
+  editVacation, deleteVacation, selectColor, closeModal,
+  calPrev, calNext, addBudgetProject, deleteBudgetProject,
+});
+</script>
+</body>
+</html>
