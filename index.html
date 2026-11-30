@@ -570,9 +570,8 @@ async function load() {
 }
 
 function save() {
-  sb.from('conges_state').upsert({ id: 'default', data: state }).catch(() => {
-    try { localStorage.setItem('conges-state', JSON.stringify(state)); } catch(e) {}
-  });
+  try { localStorage.setItem('conges-state', JSON.stringify(state)); } catch(e) {}
+  sb.from('conges_state').upsert({ id: 'default', data: state }).catch(() => {});
 }
 
 /* ── Accrual ────────────────────────────────── */
