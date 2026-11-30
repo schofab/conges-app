@@ -957,9 +957,9 @@ function saveVacation() {
 function deleteVacation(id) {
   if (!confirm('Supprimer ce congé ?')) return;
   state.vacations = state.vacations.filter(v => v.id !== id);
-  save();
   renderList();
   renderResume();
+  save();
 }
 
 function updatePreview() {
